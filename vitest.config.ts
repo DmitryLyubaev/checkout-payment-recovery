@@ -6,5 +6,7 @@ export default defineConfig({
     include: ['tests/integration/**/*.test.ts'],
     fileParallelism: true,
     testTimeout: 20000,
+    // CI lists every test title so the README results can be checked against the log.
+    reporters: process.env.CI ? ['verbose'] : ['default'],
   },
 });
