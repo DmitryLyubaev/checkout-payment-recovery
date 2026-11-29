@@ -1,0 +1,35 @@
+import Fastify, { type FastifyInstance } from 'fastify';
+import type pg from 'pg';
+import { createCheckout, getCheckout, payCheckout } from './checkouts.ts';
+import type { ProviderClient } from './providerClient.ts';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function buildApiApp(opts: {
+  pool: pg.Pool;
+  provider: ProviderClient;
+  demoRoutes: boolean;
+}): FastifyInstance {
+  const app = Fastify({ logger: false });
+  // Task 4 registers the demo routes here when opts.demoRoutes is true.
+
+  app.post('/api/checkouts', async (_request, reply) => {
+    return reply.code(201).send(await createCheckout(opts.pool));
+  });
+
+  app.get('/api/checkouts/:id', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const view = UUID.test(id) ? await getCheckout(opts.pool, id) : null;
+    if (!view) return reply.code(404).send({ error: 'not_found' });
+    return view;
+  });
+
+  app.post('/api/checkouts/:id/pay', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const result = UUID.test(id) ? await payCheckout(opts.pool, opts.provider, id) : null;
+    if (!result) return reply.code(404).send({ error: 'not_found' });
+    return reply.code(result.httpStatus).send(result.view);
+  });
+
+  return app;
+}
