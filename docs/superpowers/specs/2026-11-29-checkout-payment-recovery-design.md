@@ -1,7 +1,7 @@
 # Checkout Payment Recovery: design
 
 Date: 29 Nov 2026
-Status: draft for owner review
+Status: approved and implemented
 
 ## 1. Intent
 
@@ -27,7 +27,7 @@ Also delivered by the end of the day:
 - A short explanation of the timeout and the recovery in the README.
 - A demo of about 60 seconds.
 - Run instructions and the main result near the top of the README, plus a record of which scenarios actually passed.
-- A GitHub Actions workflow that runs the Playwright checks against real PostgreSQL on every push to the private repo (the owner's decision, matching the sibling portfolio projects).
+- A GitHub Actions workflow that runs the Playwright checks against real PostgreSQL on every push and pull request (the owner's decision).
 
 **Non-goals**
 
@@ -43,7 +43,7 @@ Also delivered by the end of the day:
 - Tests that check only what the browser shows without asserting database counts.
 - README claims that a recorded test run doesn't back up.
 - Real personal or payment data, or a real provider.
-- Making the repository public. It stays private pending the owner's review.
+- Publishing anything that identifies an employer, product or customer, or any non-synthetic data.
 - Scope growing past one working day.
 
 ## 3. Constraints
@@ -212,7 +212,6 @@ Playwright's `webServer` starts the API, the provider and the web app. PostgreSQ
 - **README, top section:** what it proves in two sentences, setup and run commands, and a results table listing each Playwright scenario with pass or fail, the date, the commit and a link to the CI run it came from. The table is filled only from an actual green CI run, and a local run is noted separately if it differs.
 - **README, "How the timeout and recovery work":** a Mermaid sequence diagram (browser → API → provider: commit, delay, client timeout, 202 checking, refresh, replay same key, existing charge, confirmation) and a few sentences on why resending the same key is safe.
 - **60-second demo:** a separate Playwright script (`tests/demo/demo.spec.ts`, not part of `npm test`) that runs the timeout story slowly enough to follow, with Playwright video recording turned on. The video goes to `evidence/`. It shows: normal pay → confirmed with 1/1; arm the timeout → Pay → checking with 1/0 → refresh → confirmed with 1/1. The README includes a matching short walkthrough script, so the owner can re-record it by hand with narration if they want.
-- The repository stays private.
 
 ### 5.11 CI (owner's decision)
 
@@ -227,7 +226,7 @@ Playwright's `webServer` starts the API, the provider and the web app. PostgreSQ
   - `npm test` (Playwright starts the three servers through `webServer`)
 - Uploads the Playwright HTML report and test results as artifacts, kept for a short time.
 - CI does not run the demo recording. The video is recorded locally with `npm run demo:record` and committed to `evidence/`.
-- The repo stays private. Work goes on a branch, is pushed to the private remote, and merges to `main` through a pull request once CI is green. Nothing is made public.
+- Work goes on a branch and merges to `main` through a pull request once CI is green.
 
 ## 6. Left to the builder
 

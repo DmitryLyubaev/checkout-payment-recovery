@@ -130,5 +130,3 @@ To re-record by hand (about 60 s, with `npm run dev` running):
 - Non-goals: authentication, carts, multiple items, refunds, webhooks, background reconciliation, production deployment.
 
 CV line: "Personal checkout reliability demonstration using a simulated payment provider."
-
-This repository is private pending review.
