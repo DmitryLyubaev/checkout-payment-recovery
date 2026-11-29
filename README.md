@@ -25,7 +25,7 @@ Free ports needed: 5273, 3310, 3320, 55433. Settings and defaults are in `.env.e
 
 ## Results
 
-Source: [GitHub Actions run 46216836338](https://github.com/DmitryLyubaev/checkout-payment-recovery/actions/runs/46216836338), job `verify`, success, completed 2026-11-29 (02:41 UTC), commit `d349272` on `main`. Vitest: 4 files, 36/36 passed. Playwright: 8/8 passed (21.1 s). The commit that updates this line is docs-only on top of d349272.
+Source: [GitHub Actions run 46218818759](https://github.com/DmitryLyubaev/checkout-payment-recovery/actions/runs/46218818759), job `verify`, success, completed 2026-11-29 (03:07 UTC), commit `eadd810` on `main`. Vitest: 4 files, 36/36 passed. Playwright: 8/8 passed (18.1 s). The commit that updates this line is docs-only on top of eadd810.
 
 Local run, noted separately: `npm run verify` is green locally (Vitest 36, Playwright 8), and the recovery spec passed 12/12 with `--repeat-each=3`.
 
