@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chargeCount, chargeIds, confirmationCount } from './db.ts';
+import { attemptStatus, chargeCount, chargeIds, confirmationCount } from './db.ts';
 
 const SETTLE = { timeout: 15_000 };
 
@@ -70,8 +70,10 @@ test('a replay while the first call is in flight confirms without a second charg
   expect(body.state).toBe('confirmed');
   expect(body.confirmation.providerChargeId).toBe(id);
 
-  // The browser's own call times out into checking; a reload then shows the confirmation.
-  await expect(page.getByTestId('checkout-status')).toHaveText(/Order confirmed|Checking payment status…/, SETTLE);
+  // The browser's own call settles after the replay; it re-reads the view, which is already
+  // confirmed, so it returns 200 and the page shows the confirmation without a reload.
+  await expect(page.getByTestId('checkout-status')).toHaveText('Order confirmed', SETTLE);
+  expect(await attemptStatus(orderId)).toBe('succeeded');
   await page.reload();
   await expect(page.getByTestId('checkout-status')).toHaveText('Order confirmed', SETTLE);
   await expect(page.getByTestId('confirmation-charge-id')).toHaveText(id);
@@ -84,6 +86,7 @@ test('reloading during Processing payment recovers to the confirmation', async (
   await page.getByTestId('pay-button').click();
   await expect(page.getByTestId('checkout-status')).toHaveText('Processing payment…');
   await expect.poll(() => chargeCount(orderId), SETTLE).toBe(1);
+  await expect(page.getByTestId('checkout-status')).toHaveText('Processing payment…');
   await page.reload(); // before the 2 s client timeout elapses
   await expect(page.getByTestId('checkout-status')).toHaveText('Order confirmed', SETTLE);
   await expect(page.getByTestId('confirmation-charge-id')).toHaveText((await chargeIds(orderId))[0]);

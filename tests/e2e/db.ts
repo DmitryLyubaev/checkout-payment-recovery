@@ -23,3 +23,8 @@ export async function confirmationChargeId(orderId: string): Promise<string | nu
   const { rows } = await pool.query('select provider_charge_id from checkout.order_confirmations where order_id = $1', [orderId]);
   return rows[0]?.provider_charge_id ?? null;
 }
+
+export async function attemptStatus(orderId: string): Promise<string | null> {
+  const { rows } = await pool.query('select status from checkout.payment_attempts where order_id = $1', [orderId]);
+  return rows[0]?.status ?? null;
+}
