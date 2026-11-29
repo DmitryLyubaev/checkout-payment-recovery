@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import http from 'node:http';
+import type { Socket } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -151,5 +153,46 @@ describe('demo routes', () => {
     expect(put.statusCode).toBe(502);
     expect(put.json()).toEqual({ error: 'provider_unavailable' });
     await dead.close();
+  });
+
+  it('returns nulls and 502 within a bounded time when the provider hangs', async () => {
+    const sockets = new Set<Socket>();
+    const hung = http.createServer(() => {
+      /* accept the request and never respond */
+    });
+    hung.on('connection', (socket) => {
+      sockets.add(socket);
+      socket.on('close', () => sockets.delete(socket));
+    });
+    await new Promise<void>((resolve) => hung.listen(0, '127.0.0.1', resolve));
+    const { port } = hung.address() as { port: number };
+    const slowApp = buildApiApp({
+      pool,
+      provider: createProviderClient({ baseUrl: `http://127.0.0.1:${port}`, timeoutMs: 300 }),
+      demoRoutes: true,
+    });
+    try {
+      const id = await create();
+      expect((await pay(id)).statusCode).toBe(200);
+
+      const started = Date.now();
+      const res = await slowApp.inject({ method: 'GET', url: `/api/demo/checkouts/${id}/evidence` });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toMatchObject({ simulatorCharges: null, confirmedOrders: 1, timeoutNextCharge: null });
+      expect(res.json().attempt.status).toBe('succeeded');
+
+      const put = await slowApp.inject({
+        method: 'PUT',
+        url: '/api/demo/provider-mode',
+        payload: { timeoutNextCharge: true },
+      });
+      expect(put.statusCode).toBe(502);
+      expect(put.json()).toEqual({ error: 'provider_unavailable' });
+      expect(Date.now() - started).toBeLessThan(3000);
+    } finally {
+      await slowApp.close();
+      for (const socket of sockets) socket.destroy();
+      await new Promise<void>((resolve) => hung.close(() => resolve()));
+    }
   });
 });

@@ -20,7 +20,7 @@ export function createProviderClient(opts: { baseUrl: string; timeoutMs: number 
   const base = opts.baseUrl.replace(/\/+$/, '');
 
   async function json<T>(path: string, init?: RequestInit): Promise<T> {
-    const res = await fetch(`${base}${path}`, init);
+    const res = await fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(opts.timeoutMs) });
     if (!res.ok) throw new Error(`provider ${path} responded ${res.status}`);
     return (await res.json()) as T;
   }
