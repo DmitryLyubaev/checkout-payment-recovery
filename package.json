@@ -10,7 +10,11 @@
     "start:api": "tsx src/api/main.ts",
     "start:provider": "tsx src/provider/main.ts",
     "typecheck": "tsc --noEmit",
-    "test:int": "vitest run"
+    "test:int": "vitest run",
+    "start:web": "vite --config vite.config.ts",
+    "dev": "concurrently -n provider,api,web \"npm:start:provider\" \"npm:start:api\" \"npm:start:web\"",
+    "test": "playwright test",
+    "verify": "npm run typecheck && npm run test:int && npm test"
   },
   "dependencies": {
     "fastify": "^5.12.8",
