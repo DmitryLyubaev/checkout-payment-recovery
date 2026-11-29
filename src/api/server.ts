@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type pg from 'pg';
+import { registerDemoRoutes } from './demo.ts';
 import { createCheckout, getCheckout, payCheckout } from './checkouts.ts';
 import type { ProviderClient } from './providerClient.ts';
 
@@ -11,7 +12,7 @@ export function buildApiApp(opts: {
   demoRoutes: boolean;
 }): FastifyInstance {
   const app = Fastify({ logger: false });
-  // Task 4 registers the demo routes here when opts.demoRoutes is true.
+  if (opts.demoRoutes) registerDemoRoutes(app, { pool: opts.pool, provider: opts.provider });
 
   app.post('/api/checkouts', async (_request, reply) => {
     return reply.code(201).send(await createCheckout(opts.pool));
