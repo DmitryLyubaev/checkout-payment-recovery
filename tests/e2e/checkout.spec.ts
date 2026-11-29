@@ -38,3 +38,17 @@ test('an unknown checkout shows Checkout not found with a New checkout button', 
   await expect(page.getByTestId('checkout-status')).toHaveText('Ready to pay');
   expect(page.url()).toMatch(/\/checkout\/[0-9a-f-]{36}$/);
 });
+
+test('a failed Pay response keeps the checkout intact and shows an error', async ({ page }) => {
+  await page.route('**/api/checkouts/*/pay', (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'boom' }) }),
+  );
+  await page.goto('/');
+  await expect(page.getByTestId('checkout-status')).toHaveText('Ready to pay');
+  await page.getByTestId('pay-button').click();
+  await expect(page.getByText('Something went wrong. You can try again.')).toBeVisible();
+  await expect(page.getByTestId('checkout-status')).toHaveText('Ready to pay');
+  await expect(page.getByTestId('pay-button')).toHaveText('Pay A$42.50');
+  await expect(page.getByText('A$42.50').first()).toBeVisible();
+  expect(page.url().split('/checkout/')[1]).toBeTruthy();
+});

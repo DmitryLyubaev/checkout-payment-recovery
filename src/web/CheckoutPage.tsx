@@ -37,7 +37,11 @@ export function CheckoutPage({ orderId, onNewCheckout }: Props) {
       const result = await payCheckout(orderId);
       if (result.view) setView(result.view);
       else if (result.status === 404) setView(null);
-      if (result.status === 502) setMessage('The payment was declined. You can try again.');
+      if (result.status === 502) {
+        setMessage('The payment provider could not process this request. You can try again.');
+      } else if (!result.view && result.status !== 404) {
+        setMessage('Something went wrong. You can try again.');
+      }
     } catch {
       setMessage('Could not reach the server. You can try again.');
     } finally {

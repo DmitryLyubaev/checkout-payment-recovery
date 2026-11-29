@@ -19,7 +19,9 @@ export async function getCheckout(id: string): Promise<CheckoutView | null> {
 /** The Pay request carries no body: the server decides the amount. */
 export async function payCheckout(id: string): Promise<PayResult> {
   const res = await fetch(`/api/checkouts/${encodeURIComponent(id)}/pay`, { method: 'POST' });
-  const view = res.status === 404 ? null : ((await res.json().catch(() => null)) as CheckoutView | null);
+  // Only these statuses carry a CheckoutView; any other body (400, 500, ...) is not one.
+  const hasView = res.status === 200 || res.status === 202 || res.status === 502;
+  const view = hasView ? ((await res.json().catch(() => null)) as CheckoutView | null) : null;
   return { status: res.status, view };
 }
 
