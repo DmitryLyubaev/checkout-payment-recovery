@@ -49,7 +49,7 @@ export function App() {
   return (
     <main className="layout">
       <CheckoutPage key={orderId} orderId={orderId} onNewCheckout={startNewCheckout} />
-      <DemoPanel key={`demo-${orderId}`} orderId={orderId} />
+      <DemoPanel key={`demo-${orderId}`} orderId={orderId} onNewCheckout={startNewCheckout} />
     </main>
   );
 }

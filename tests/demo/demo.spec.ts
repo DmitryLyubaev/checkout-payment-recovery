@@ -34,7 +34,8 @@ test('demo: normal payment, then a provider timeout recovered by refresh', async
   await expect(charges).toHaveText('1', SETTLE);
   await expect(confirmed).toHaveText('0');
   const attempt = page.getByTestId('evidence-attempt');
-  await expect(attempt).toHaveText('uncertain', SETTLE);
+  await expect(attempt).toHaveText(/^uncertain · key [0-9a-f]{8}…$/, SETTLE);
+  const keyShown = (await attempt.textContent())!;
   await page.waitForTimeout(12000); // the gap: 1 charge, 0 confirmed
 
   // 3. Recovery: reload, the same key is replayed, the original charge confirms.
@@ -43,5 +44,6 @@ test('demo: normal payment, then a provider timeout recovered by refresh', async
   await expect(page.getByTestId('confirmation-charge-id')).not.toHaveText('');
   await expect(charges).toHaveText('1');
   await expect(confirmed).toHaveText('1');
+  await expect(attempt).toHaveText(keyShown.replace('uncertain', 'succeeded')); // same key after refresh
   await page.waitForTimeout(18000);
 });

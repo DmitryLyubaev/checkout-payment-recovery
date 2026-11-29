@@ -8,7 +8,7 @@ function show(value: number | string | null | undefined): string {
   return value === null || value === undefined ? 'unavailable' : String(value);
 }
 
-export function DemoPanel({ orderId }: { orderId: string }) {
+export function DemoPanel({ orderId, onNewCheckout }: { orderId: string; onNewCheckout: () => void }) {
   const [evidence, setEvidence] = useState<Evidence | null>(null);
   // Optimistic value shown until the next poll reports the real one.
   const [pending, setPending] = useState<boolean | null>(null);
@@ -64,8 +64,14 @@ export function DemoPanel({ orderId }: { orderId: string }) {
         <dt>Confirmed orders</dt>
         <dd data-testid="evidence-confirmed">{show(evidence?.confirmedOrders)}</dd>
         <dt>Payment attempt</dt>
-        <dd data-testid="evidence-attempt">{evidence ? (evidence.attempt?.status ?? 'none') : '…'}</dd>
+        <dd data-testid="evidence-attempt">
+          {evidence ? (evidence.attempt?.status ?? 'none') : '…'}
+          {evidence?.attempt && ` · key ${evidence.attempt.idempotencyKey.slice(0, 8)}…`}
+        </dd>
       </dl>
+      <button type="button" data-testid="demo-new-checkout-button" onClick={onNewCheckout}>
+        New checkout
+      </button>
     </aside>
   );
 }

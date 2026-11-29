@@ -42,3 +42,4 @@ dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0; }
 dt { color: #5b6674; }
 dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 code { word-break: break-all; }
+.demo-panel button { margin-top: 12px; }
