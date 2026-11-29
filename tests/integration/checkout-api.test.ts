@@ -150,15 +150,40 @@ describe('checkout API', () => {
   it('does not call the provider when the order is already confirmed', async () => {
     const { orderId: id } = await create();
     expect((await pay(id)).statusCode).toBe(200);
-    const deadApp = buildApiApp({
-      pool,
-      provider: createProviderClient({ baseUrl: 'http://127.0.0.1:1', timeoutMs: 300 }),
-      demoRoutes: false,
-    });
-    const res = await pay(id, deadApp);
+    const calls: unknown[] = [];
+    const stub: ProviderClient = {
+      ...client,
+      createCharge: async (req) => {
+        calls.push(req);
+        throw new Error('provider must not be called');
+      },
+    };
+    const stubApp = buildApiApp({ pool, provider: stub, demoRoutes: false });
+    const res = await pay(id, stubApp);
     expect(res.statusCode).toBe(200);
     expect(res.json().state).toBe('confirmed');
-    await deadApp.close();
+    expect(calls).toHaveLength(0);
+    await stubApp.close();
+  });
+
+  it('ignores the pay body even when it is empty JSON, invalid JSON or an unknown type', async () => {
+    const bodies: Array<[string, string]> = [
+      ['application/json', ''],
+      ['application/json', 'not json'],
+      ['text/plain', 'hello'],
+    ];
+    for (const [contentType, payload] of bodies) {
+      const { orderId: id } = await create();
+      const res = await app.inject({
+        method: 'POST',
+        url: `/api/checkouts/${id}/pay`,
+        headers: { 'content-type': contentType },
+        payload,
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().state).toBe('confirmed');
+      expect(await charges(id)).toBe(1);
+    }
   });
 
   it('GET never changes the attempt', async () => {

@@ -24,11 +24,19 @@ export function buildApiApp(opts: {
     return view;
   });
 
-  app.post('/api/checkouts/:id/pay', async (request, reply) => {
-    const { id } = request.params as { id: string };
-    const result = UUID.test(id) ? await payCheckout(opts.pool, opts.provider, id) : null;
-    if (!result) return reply.code(404).send({ error: 'not_found' });
-    return reply.code(result.httpStatus).send(result.view);
+  // The pay body is ignored entirely: an encapsulated scope swaps every content-type parser for one
+  // that discards the payload, so empty, malformed or unknown-typed bodies still reach the handler.
+  app.register(async (payScope) => {
+    payScope.removeAllContentTypeParsers();
+    payScope.addContentTypeParser('*', { parseAs: 'buffer' }, (_request, _body, done) => {
+      done(null, undefined);
+    });
+    payScope.post('/api/checkouts/:id/pay', async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const result = UUID.test(id) ? await payCheckout(opts.pool, opts.provider, id) : null;
+      if (!result) return reply.code(404).send({ error: 'not_found' });
+      return reply.code(result.httpStatus).send(result.view);
+    });
   });
 
   return app;
