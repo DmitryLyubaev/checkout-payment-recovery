@@ -15,7 +15,7 @@ export function registerDemoRoutes(
     if (!UUID.test(id)) return reply.code(404).send({ error: 'not_found' });
 
     const { rows } = await opts.pool.query(
-      `select a.status, a.idempotency_key,
+      `select o.id as order_id, a.status, a.idempotency_key,
               (select count(*) from checkout.order_confirmations c where c.order_id = o.id) as confirmed
          from checkout.orders o
          left join checkout.payment_attempts a on a.order_id = o.id
@@ -30,7 +30,7 @@ export function registerDemoRoutes(
     let timeoutNextCharge: boolean | null = null;
     try {
       [simulatorCharges, timeoutNextCharge] = await Promise.all([
-        opts.provider.countCharges(id),
+        opts.provider.countCharges(row.order_id),
         opts.provider.getMode(),
       ]);
     } catch {
@@ -38,7 +38,7 @@ export function registerDemoRoutes(
       timeoutNextCharge = null;
     }
     const evidence: Evidence = {
-      orderId: id,
+      orderId: row.order_id,
       simulatorCharges,
       confirmedOrders: Number(row.confirmed),
       attempt: row.status ? { status: row.status, idempotencyKey: row.idempotency_key } : null,

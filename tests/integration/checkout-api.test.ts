@@ -238,4 +238,33 @@ describe('checkout API', () => {
     expect(row.amount_cents).toBe(4250);
     expect(row.currency).toBe('AUD');
   });
+
+  it('uses the stored canonical id as the provider reference whichever casing the URL has', async () => {
+    const { orderId: id } = await create();
+    await client.setMode(true);
+    const first = await pay(id.toUpperCase());
+    expect(first.statusCode).toBe(202);
+    expect(first.json().state).toBe('checking');
+    expect(await charges(id)).toBe(1);
+    const second = await pay(id);
+    expect(second.statusCode).toBe(200);
+    expect(second.json().state).toBe('confirmed');
+    expect(await charges(id)).toBe(1);
+    expect(await confirmations(id)).toBe(1);
+  });
+
+  it('returns 502 and keeps the attempt sent when the provider rejects the charge', async () => {
+    const { orderId: id } = await create();
+    const rejecting: ProviderClient = {
+      ...client,
+      createCharge: async () => ({ kind: 'rejected', status: 422 }),
+    };
+    const rejectApp = buildApiApp({ pool, provider: rejecting, demoRoutes: false });
+    const res = await pay(id, rejectApp);
+    await rejectApp.close();
+    expect(res.statusCode).toBe(502);
+    expect(res.json().state).toBe('checking');
+    expect(await attemptStatus(id)).toBe('sent');
+    expect(await confirmations(id)).toBe(0);
+  });
 });

@@ -54,16 +54,18 @@ export async function payCheckout(
   const existing = await getCheckout(pool, orderId);
   if (!existing) return null;
   if (existing.state === 'confirmed') return { httpStatus: 200, view: existing };
+  // The URL may use either UUID casing; everything below uses the stored canonical id.
+  const canonicalId = existing.orderId;
 
   // Get or create the attempt; the unique order_id constraint makes concurrent calls share one key.
   await pool.query(
     `insert into checkout.payment_attempts (order_id, status)
      values ($1, 'sent') on conflict (order_id) do nothing`,
-    [orderId],
+    [canonicalId],
   );
   const { rows } = await pool.query(
     `select id, idempotency_key from checkout.payment_attempts where order_id = $1`,
-    [orderId],
+    [canonicalId],
   );
   const attempt = rows[0] as { id: string; idempotency_key: string };
 
@@ -71,7 +73,7 @@ export async function payCheckout(
     idempotencyKey: attempt.idempotency_key,
     amountCents: ORDER_FIXTURE.amountCents,
     currency: ORDER_FIXTURE.currency,
-    reference: orderId,
+    reference: canonicalId,
   });
 
   if (outcome.kind === 'charged') {
@@ -87,7 +89,7 @@ export async function payCheckout(
       await client.query(
         `insert into checkout.order_confirmations (order_id, payment_attempt_id, provider_charge_id)
          values ($1, $2, $3) on conflict do nothing`,
-        [orderId, attempt.id, outcome.chargeId],
+        [canonicalId, attempt.id, outcome.chargeId],
       );
       await client.query('commit');
     } catch (err) {
@@ -105,7 +107,7 @@ export async function payCheckout(
     );
   }
 
-  const view = (await getCheckout(pool, orderId))!;
+  const view = (await getCheckout(pool, canonicalId))!;
   if (view.state === 'confirmed') return { httpStatus: 200, view };
   return { httpStatus: outcome.kind === 'rejected' ? 502 : 202, view };
 }

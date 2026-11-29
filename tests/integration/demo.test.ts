@@ -112,6 +112,13 @@ describe('demo routes', () => {
     expect(done.attempt.idempotencyKey).toBe(gap.attempt.idempotencyKey);
   });
 
+  it('counts charges by the canonical id when the evidence URL is uppercase', async () => {
+    const id = await create();
+    expect((await pay(id)).statusCode).toBe(200);
+    const res = (await evidence(id.toUpperCase())).json();
+    expect(res).toMatchObject({ orderId: id, simulatorCharges: 1, confirmedOrders: 1 });
+  });
+
   it('does not register demo routes when demoRoutes is false', async () => {
     const off = buildApiApp({ pool, provider: client, demoRoutes: false });
     const id = await create();
