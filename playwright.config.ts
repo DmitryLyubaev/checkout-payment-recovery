@@ -6,7 +6,7 @@ export default defineConfig({
   // Provider timeout mode is global state, so tests run strictly one at a time.
   workers: 1,
   fullyParallel: false,
-  reporter: 'list',
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   globalSetup: './tests/e2e/global-setup.ts',
   use: {
     baseURL: 'http://localhost:5273',
