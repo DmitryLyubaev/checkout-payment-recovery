@@ -25,10 +25,18 @@ export function registerDemoRoutes(
     const row = rows[0];
     if (!row) return reply.code(404).send({ error: 'not_found' });
 
-    const [simulatorCharges, timeoutNextCharge] = await Promise.all([
-      opts.provider.countCharges(id),
-      opts.provider.getMode(),
-    ]);
+    // The panel polls this every second: a provider outage must not hide the database facts.
+    let simulatorCharges: number | null = null;
+    let timeoutNextCharge: boolean | null = null;
+    try {
+      [simulatorCharges, timeoutNextCharge] = await Promise.all([
+        opts.provider.countCharges(id),
+        opts.provider.getMode(),
+      ]);
+    } catch {
+      simulatorCharges = null;
+      timeoutNextCharge = null;
+    }
     const evidence: Evidence = {
       orderId: id,
       simulatorCharges,
@@ -42,6 +50,10 @@ export function registerDemoRoutes(
   app.put('/api/demo/provider-mode', async (request, reply) => {
     const value = (request.body as { timeoutNextCharge?: unknown } | null | undefined)?.timeoutNextCharge;
     if (typeof value !== 'boolean') return reply.code(400).send({ error: 'invalid_body' });
-    return { timeoutNextCharge: await opts.provider.setMode(value) };
+    try {
+      return { timeoutNextCharge: await opts.provider.setMode(value) };
+    } catch {
+      return reply.code(502).send({ error: 'provider_unavailable' });
+    }
   });
 }

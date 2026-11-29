@@ -22,8 +22,8 @@ export type CheckoutView = {
 
 export type Evidence = {
   orderId: string;
-  simulatorCharges: number;
+  simulatorCharges: number | null;
   confirmedOrders: number;
   attempt: { status: AttemptStatus; idempotencyKey: string } | null;
-  timeoutNextCharge: boolean;
+  timeoutNextCharge: boolean | null;
 };

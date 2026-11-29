@@ -123,4 +123,33 @@ describe('demo routes', () => {
     expect(await client.getMode()).toBe(false);
     await off.close();
   });
+
+  it('keeps the database facts and nulls the provider facts when the provider is down', async () => {
+    const id = await create();
+    expect((await pay(id)).statusCode).toBe(200);
+    const dead = buildApiApp({
+      pool,
+      provider: createProviderClient({ baseUrl: 'http://127.0.0.1:1', timeoutMs: 300 }),
+      demoRoutes: true,
+    });
+    const res = await dead.inject({ method: 'GET', url: `/api/demo/checkouts/${id}/evidence` });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body).toMatchObject({
+      orderId: id,
+      simulatorCharges: null,
+      confirmedOrders: 1,
+      timeoutNextCharge: null,
+    });
+    expect(body.attempt.status).toBe('succeeded');
+
+    const put = await dead.inject({
+      method: 'PUT',
+      url: '/api/demo/provider-mode',
+      payload: { timeoutNextCharge: true },
+    });
+    expect(put.statusCode).toBe(502);
+    expect(put.json()).toEqual({ error: 'provider_unavailable' });
+    await dead.close();
+  });
 });
