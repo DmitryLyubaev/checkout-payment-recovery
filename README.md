@@ -23,54 +23,57 @@ Free ports needed: 5273, 3310, 3320, 55433. Settings and defaults are in `.env.e
 
 ## Results
 
-<!-- RESULTS: filled from green CI run -->
-TODO: Pass/Fail, date, commit SHA and CI run URL are added from the first green CI run. Nothing below has been filled yet.
+Source: [GitHub Actions run 46212580691](https://github.com/DmitryLyubaev/checkout-payment-recovery/actions/runs/46212580691), job `verify`, success, completed 2026-11-29 (01:46 UTC), commit `adb67a6` (`ci: run integration and Playwright checks against Postgres`). Vitest: 4 files, 33/33 passed. Playwright: 8/8 passed (20.5 s). Later commits on this branch add documentation and the demo recording only.
+
+Vitest's CI output lists individual tests only when they are slow, so rows marked "title not itemised" passed as part of their file's total shown in the row; they are not individually visible in the log.
+
+Local run, noted separately: `npm run verify` passed on Windows with Postgres in WSL Docker, and the recovery spec passed 12/12 with `--repeat-each=3`.
 
 | Scenario | Result |
 | --- | --- |
 | **Integration (Vitest)** | |
-| schema: enforces one payment attempt per order and one confirmation per order | TODO |
-| schema: enforces one provider charge per idempotency key | TODO |
-| schema: rejects non-positive amounts | TODO |
-| simulated provider: creates a charge with 201 | TODO |
-| simulated provider: replays the same key with 200 and the same id, without a second row | TODO |
-| simulated provider: stores one row when five same-key requests race | TODO |
-| simulated provider: returns 422 when a key is reused with a different amount | TODO |
-| simulated provider: returns 400 without Idempotency-Key or with amountCents 0, 42.5 or "4250" | TODO |
-| simulated provider: in timeout mode commits before replying and delays the reply | TODO |
-| simulated provider: clears timeout mode after one new charge | TODO |
-| simulated provider: replays an existing key immediately while the first reply is delayed | TODO |
-| simulated provider: counts charges by reference via GET /admin/charges/count | TODO |
-| checkout API: creates a ready checkout from the fixture | TODO |
-| checkout API: confirms on the normal path with one charge and one confirmation | TODO |
-| checkout API: returns 202 checking when the provider times out after committing | TODO |
-| checkout API: recovers on a second pay with the same key and the original charge id | TODO |
-| checkout API: keeps one charge and one confirmation when five pays race while uncertain | TODO |
-| checkout API: keeps one charge and one confirmation when five first pays race | TODO |
-| checkout API: does not downgrade a confirmed attempt when the first call times out late | TODO |
-| checkout API: does not call the provider when the order is already confirmed | TODO |
-| checkout API: ignores the pay body even when it is empty JSON, invalid JSON or an unknown type | TODO |
-| checkout API: GET never changes the attempt | TODO |
-| checkout API: returns 404 for unknown and malformed ids on GET and pay | TODO |
-| checkout API: treats an unreachable provider as uncertain and recovers once it is back | TODO |
-| checkout API: charges the fixture amount even if the client sends one | TODO |
-| demo routes: reports counts, attempt and provider mode for a checkout | TODO |
-| demo routes: returns 404 for unknown and malformed ids | TODO |
-| demo routes: arms and disarms timeout mode through PUT /api/demo/provider-mode | TODO |
-| demo routes: rejects a non-boolean provider-mode body with 400 | TODO |
-| demo routes: shows the gap: 1 charge, 0 confirmed, attempt uncertain after a timeout | TODO |
-| demo routes: does not register demo routes when demoRoutes is false | TODO |
-| demo routes: keeps the database facts and nulls the provider facts when the provider is down | TODO |
-| demo routes: returns nulls and 502 within a bounded time when the provider hangs | TODO |
+| schema: enforces one payment attempt per order and one confirmation per order | Pass (file schema.test.ts 3/3; title not itemised in CI log) |
+| schema: enforces one provider charge per idempotency key | Pass (file schema.test.ts 3/3; title not itemised in CI log) |
+| schema: rejects non-positive amounts | Pass (file schema.test.ts 3/3; title not itemised in CI log) |
+| simulated provider: creates a charge with 201 | Pass (file provider.test.ts 9/9; title not itemised in CI log) |
+| simulated provider: replays the same key with 200 and the same id, without a second row | Pass (file provider.test.ts 9/9; title not itemised in CI log) |
+| simulated provider: stores one row when five same-key requests race | Pass (file provider.test.ts 9/9; title not itemised in CI log) |
+| simulated provider: returns 422 when a key is reused with a different amount | Pass (file provider.test.ts 9/9; title not itemised in CI log) |
+| simulated provider: returns 400 without Idempotency-Key or with amountCents 0, 42.5 or "4250" | Pass (file provider.test.ts 9/9; title not itemised in CI log) |
+| simulated provider: in timeout mode commits before replying and delays the reply | Pass |
+| simulated provider: clears timeout mode after one new charge | Pass |
+| simulated provider: replays an existing key immediately while the first reply is delayed | Pass |
+| simulated provider: counts charges by reference via GET /admin/charges/count | Pass (file provider.test.ts 9/9; title not itemised in CI log) |
+| checkout API: creates a ready checkout from the fixture | Pass (file checkout-api.test.ts 13/13; title not itemised in CI log) |
+| checkout API: confirms on the normal path with one charge and one confirmation | Pass (file checkout-api.test.ts 13/13; title not itemised in CI log) |
+| checkout API: returns 202 checking when the provider times out after committing | Pass |
+| checkout API: recovers on a second pay with the same key and the original charge id | Pass |
+| checkout API: keeps one charge and one confirmation when five pays race while uncertain | Pass |
+| checkout API: keeps one charge and one confirmation when five first pays race | Pass (file checkout-api.test.ts 13/13; title not itemised in CI log) |
+| checkout API: does not downgrade a confirmed attempt when the first call times out late | Pass |
+| checkout API: does not call the provider when the order is already confirmed | Pass (file checkout-api.test.ts 13/13; title not itemised in CI log) |
+| checkout API: ignores the pay body even when it is empty JSON, invalid JSON or an unknown type | Pass (file checkout-api.test.ts 13/13; title not itemised in CI log) |
+| checkout API: GET never changes the attempt | Pass |
+| checkout API: returns 404 for unknown and malformed ids on GET and pay | Pass (file checkout-api.test.ts 13/13; title not itemised in CI log) |
+| checkout API: treats an unreachable provider as uncertain and recovers once it is back | Pass (file checkout-api.test.ts 13/13; title not itemised in CI log) |
+| checkout API: charges the fixture amount even if the client sends one | Pass (file checkout-api.test.ts 13/13; title not itemised in CI log) |
+| demo routes: reports counts, attempt and provider mode for a checkout | Pass (file demo.test.ts 8/8; title not itemised in CI log) |
+| demo routes: returns 404 for unknown and malformed ids | Pass (file demo.test.ts 8/8; title not itemised in CI log) |
+| demo routes: arms and disarms timeout mode through PUT /api/demo/provider-mode | Pass (file demo.test.ts 8/8; title not itemised in CI log) |
+| demo routes: rejects a non-boolean provider-mode body with 400 | Pass (file demo.test.ts 8/8; title not itemised in CI log) |
+| demo routes: shows the gap: 1 charge, 0 confirmed, attempt uncertain after a timeout | Pass |
+| demo routes: does not register demo routes when demoRoutes is false | Pass (file demo.test.ts 8/8; title not itemised in CI log) |
+| demo routes: keeps the database facts and nulls the provider facts when the provider is down | Pass (file demo.test.ts 8/8; title not itemised in CI log) |
+| demo routes: returns nulls and 502 within a bounded time when the provider hangs | Pass |
 | **Browser (Playwright)** | |
-| normal payment shows the confirmed order and records one charge and one order | TODO |
-| double-clicking Pay still records one charge and one order | TODO |
-| an unknown checkout shows Checkout not found with a New checkout button | TODO |
-| a failed Pay response keeps the checkout intact and shows an error | TODO |
-| timeout then refresh shows the original confirmation | TODO |
-| Check status and replayed requests while uncertain keep one charge and one order | TODO |
-| a replay while the first call is in flight confirms without a second charge | TODO |
-| reloading during Processing payment recovers to the confirmation | TODO |
+| normal payment shows the confirmed order and records one charge and one order | Pass |
+| double-clicking Pay still records one charge and one order | Pass |
+| an unknown checkout shows Checkout not found with a New checkout button | Pass |
+| a failed Pay response keeps the checkout intact and shows an error | Pass |
+| timeout then refresh shows the original confirmation | Pass |
+| Check status and replayed requests while uncertain keep one charge and one order | Pass |
+| a replay while the first call is in flight confirms without a second charge | Pass |
+| reloading during Processing payment recovers to the confirmation | Pass |
 
 ## How the timeout and recovery work
 
