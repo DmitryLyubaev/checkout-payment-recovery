@@ -1,6 +1,6 @@
 # Checkout Payment Recovery
 
-A React checkout that survives a payment provider timeout: the provider charges the card, the reply is lost, and the customer still ends up with exactly one charge and one confirmed order. It is proved end to end with a simulated provider, a real PostgreSQL database, 33 integration tests and 8 Playwright browser tests.
+A React checkout that survives a payment provider timeout: the simulated provider accepts the charge, the reply is lost, and the customer still ends up with exactly one charge and one confirmed order. It is proved end to end with a simulated provider, a real PostgreSQL database, 36 integration tests and 8 Playwright browser tests.
 
 [Watch the 60-second demo](evidence/demo.webm): the timeout, the 1 charge / 0 confirmed gap, then recovery to 1 and 1.
 
@@ -13,17 +13,19 @@ Prerequisites: Node 22+, and Docker Compose (or Docker inside WSL on Windows; th
 ```bash
 npm ci
 npm run db:up                    # Postgres 16 on port 55433, then migrations
-npx playwright install chromium
+npx playwright install chromium  # on Linux: npx playwright install --with-deps chromium
 npm run dev                      # provider :3320, API :3310, web :5273 -> open http://localhost:5273
 npm run verify                   # typecheck + integration tests + Playwright
 npm run demo:record              # re-record evidence/demo.webm (not part of npm test)
 ```
 
+`npm run dev` keeps running in its terminal. Run `verify` and `demo:record` in a second terminal or after stopping dev: Playwright starts its own provider, API and web servers on the same ports, so they must be free.
+
 Free ports needed: 5273, 3310, 3320, 55433. Settings and defaults are in `.env.example`.
 
 ## Results
 
-Source: [GitHub Actions run 46212580691](https://github.com/DmitryLyubaev/checkout-payment-recovery/actions/runs/46212580691), job `verify`, success, completed 2026-11-29 (01:46 UTC), commit `adb67a6` (`ci: run integration and Playwright checks against Postgres`). Vitest: 4 files, 33/33 passed. Playwright: 8/8 passed (20.5 s). Later commits on this branch add documentation and the demo recording only.
+Source: [GitHub Actions run 46212580691](https://github.com/DmitryLyubaev/checkout-payment-recovery/actions/runs/46212580691), job `verify`, success, completed 2026-11-29 (01:46 UTC), commit `adb67a6` (`ci: run integration and Playwright checks against Postgres`). Vitest: 4 files, 33/33 passed. Playwright: 8/8 passed (20.5 s).
 
 Vitest's CI output lists individual tests only when they are slow, so rows marked "title not itemised" passed as part of their file's total shown in the row; they are not individually visible in the log.
 

@@ -27,7 +27,7 @@ function int(value: string | undefined, fallback: number): number {
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (env === process.env) loadDotEnv();
-  return {
+  const config: AppConfig = {
     databaseUrl:
       env.DATABASE_URL ?? 'postgres://checkout:checkout@localhost:55433/checkout_recovery',
     apiPort: int(env.API_PORT, 3310),
@@ -37,4 +37,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     providerTimeoutDelayMs: int(env.PROVIDER_TIMEOUT_DELAY_MS, 8000),
     demoRoutes: env.DEMO_ROUTES !== 'off',
   };
+  if (config.providerTimeoutDelayMs <= config.providerClientTimeoutMs) {
+    console.warn(
+      `config: PROVIDER_TIMEOUT_DELAY_MS (${config.providerTimeoutDelayMs}) should be longer than ` +
+        `PROVIDER_CLIENT_TIMEOUT_MS (${config.providerClientTimeoutMs}); the demo would never show a timeout.`,
+    );
+  }
+  return config;
 }
