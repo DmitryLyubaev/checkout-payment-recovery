@@ -10,13 +10,22 @@ export function CheckoutPage({ orderId, onNewCheckout }: Props) {
   const [view, setView] = useState<CheckoutView | null | undefined>(undefined);
   const [paying, setPaying] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // True while a Check status / resume request is outstanding (the status text stays "Checking…").
+  const [rechecking, setRechecking] = useState(false);
   const inFlight = useRef(false);
+  const resumedFor = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     getCheckout(orderId).then(
       (v) => {
-        if (!cancelled) setView(v);
+        if (cancelled) return;
+        setView(v);
+        // A reload while uncertain resumes once; the ref stops StrictMode's double effect repeating it.
+        if (v?.state === 'checking' && resumedFor.current !== orderId) {
+          resumedFor.current = orderId;
+          void submit(false);
+        }
       },
       () => {
         if (!cancelled) setMessage('Could not load this checkout.');
@@ -27,11 +36,13 @@ export function CheckoutPage({ orderId, onNewCheckout }: Props) {
     };
   }, [orderId]);
 
-  async function pay() {
+  /** POST /pay: the first Pay shows "Processing…", a re-check or resume keeps "Checking…". */
+  async function submit(showProcessing: boolean) {
     // The ref blocks a second click before React has re-rendered the disabled button.
     if (inFlight.current) return;
     inFlight.current = true;
-    setPaying(true);
+    if (showProcessing) setPaying(true);
+    else setRechecking(true);
     setMessage(null);
     try {
       const result = await payCheckout(orderId);
@@ -47,8 +58,12 @@ export function CheckoutPage({ orderId, onNewCheckout }: Props) {
     } finally {
       inFlight.current = false;
       setPaying(false);
+      setRechecking(false);
     }
   }
+
+  const pay = () => submit(true);
+  const checkStatus = () => submit(false);
 
   if (view === undefined) {
     return (
@@ -95,7 +110,9 @@ export function CheckoutPage({ orderId, onNewCheckout }: Props) {
         </button>
       )}
       {view.state === 'checking' && !paying && (
-        <button type="button" data-testid="check-status-button">Check payment status</button>
+        <button type="button" data-testid="check-status-button" disabled={rechecking} onClick={checkStatus}>
+          Check payment status
+        </button>
       )}
       {view.state === 'confirmed' && view.confirmation && (
         <>
