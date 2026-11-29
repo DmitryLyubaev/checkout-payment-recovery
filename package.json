@@ -14,6 +14,7 @@
     "start:web": "vite --config vite.config.ts",
     "dev": "concurrently -n provider,api,web \"npm:start:provider\" \"npm:start:api\" \"npm:start:web\"",
     "test": "playwright test",
+    "demo:record": "node scripts/record-demo.mjs",
     "verify": "npm run typecheck && npm run test:int && npm test"
   },
   "dependencies": {
